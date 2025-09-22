@@ -55,6 +55,7 @@
     #include <boost/shared_ptr.hpp>
 	#include <boost/make_shared.hpp>
     #include <boost/scoped_array.hpp>
+    #include <boost/scoped_ptr.hpp>
     #include <boost/enable_shared_from_this.hpp>
     #include <boost/pointer_cast.hpp>
 #endif
@@ -74,7 +75,14 @@ namespace lib {
 #else
     using boost::shared_ptr;
     using boost::weak_ptr;
-    using std::auto_ptr;
+    // Note: std::auto_ptr was deprecated in C++11 and removed in C++17
+    // When compiling with C++17 or later, WebSocket++ should be used in C++11 mode
+    // by defining _WEBSOCKETPP_CPP11_MEMORY_ to avoid compatibility issues
+    #if __cplusplus < 201703L
+        using std::auto_ptr;
+    #else
+        #error "std::auto_ptr is not available in C++17+. Please compile with -D_WEBSOCKETPP_CPP11_MEMORY_ to use C++11 memory features"
+    #endif
     using boost::enable_shared_from_this;
     using boost::static_pointer_cast;
     using boost::make_shared;

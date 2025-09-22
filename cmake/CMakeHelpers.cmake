@@ -79,24 +79,37 @@ macro (final_target)
                  CONFIGURATIONS ${CMAKE_CONFIGURATION_TYPES})
     endif ()
 
-    install (DIRECTORY ${CMAKE_SOURCE_DIR}/${TARGET_NAME}
-             DESTINATION ${INSTALL_INCLUDE_DIR}/
-             FILES_MATCHING PATTERN "*.hpp*")
+    # Only install header directory if it exists
+    if (EXISTS ${CMAKE_SOURCE_DIR}/${TARGET_NAME} AND IS_DIRECTORY ${CMAKE_SOURCE_DIR}/${TARGET_NAME})
+        install (DIRECTORY ${CMAKE_SOURCE_DIR}/${TARGET_NAME}
+                 DESTINATION ${INSTALL_INCLUDE_DIR}/
+                 FILES_MATCHING PATTERN "*.hpp*")
+    endif()
 endmacro ()
 
 macro (link_boost)
     target_link_libraries (${TARGET_NAME} ${Boost_LIBRARIES})
-    set_property(TARGET ${TARGET_NAME} APPEND PROPERTY INCLUDE_DIRECTORIES ${Boost_INCLUDE_DIR})
+    set_property(TARGET ${TARGET_NAME} APPEND PROPERTY INCLUDE_DIRECTORIES ${Boost_INCLUDE_DIRS})
 endmacro ()
 
 macro (link_openssl)
-    target_link_libraries (${TARGET_NAME} ${OPENSSL_SSL_LIBRARY} ${OPENSSL_CRYPTO_LIBRARY})
-    set_property(TARGET ${TARGET_NAME} APPEND PROPERTY INCLUDE_DIRECTORIES ${OPENSSL_INCLUDE_DIR})
+    # Use modern cmake targets if available
+    if(TARGET OpenSSL::SSL)
+        target_link_libraries (${TARGET_NAME} OpenSSL::SSL OpenSSL::Crypto)
+    else()
+        target_link_libraries (${TARGET_NAME} ${OPENSSL_SSL_LIBRARY} ${OPENSSL_CRYPTO_LIBRARY})
+        set_property(TARGET ${TARGET_NAME} APPEND PROPERTY INCLUDE_DIRECTORIES ${OPENSSL_INCLUDE_DIR})
+    endif()
 endmacro ()
 
 macro (link_zlib)
-	target_link_libraries (${TARGET_NAME} ${ZLIB_LIBRARIES})
-    set_property(TARGET ${TARGET_NAME} APPEND PROPERTY INCLUDE_DIRECTORIES ${ZLIB_INCLUDE_DIR})
+    # Use modern cmake targets if available
+    if(TARGET ZLIB::ZLIB)
+        target_link_libraries (${TARGET_NAME} ZLIB::ZLIB)
+    else()
+        target_link_libraries (${TARGET_NAME} ${ZLIB_LIBRARIES})
+        set_property(TARGET ${TARGET_NAME} APPEND PROPERTY INCLUDE_DIRECTORIES ${ZLIB_INCLUDE_DIRS})
+    endif()
 endmacro ()
 
 macro (include_subdirs PARENT)

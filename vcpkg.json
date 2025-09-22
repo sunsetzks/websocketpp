@@ -1,0 +1,26 @@
+{
+  "name": "websocketpp",
+  "version": "0.8.2",
+  "description": "WebSocket++ is a header only C++ library that implements RFC6455 The WebSocket Protocol",
+  "dependencies": [
+    {
+      "name": "boost-system"
+    },
+    {
+      "name": "boost-thread"
+    },
+    {
+      "name": "boost-random"
+    },
+    {
+      "name": "boost-test"
+    },
+    {
+      "name": "openssl"
+    },
+    {
+      "name": "zlib"
+    }
+  ],
+  "builtin-baseline": "29ff5b8131d0c6c8fcb8fbaef35992f0d507cd7c"
+}

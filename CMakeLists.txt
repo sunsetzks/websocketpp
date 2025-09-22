@@ -4,6 +4,26 @@
 # cmake for the dependency find macros etc. to be up to date.
 cmake_minimum_required (VERSION 3.10)
 
+# Set vcpkg toolchain file if not already set
+if(NOT DEFINED CMAKE_TOOLCHAIN_FILE)
+    set(CMAKE_TOOLCHAIN_FILE "${CMAKE_CURRENT_SOURCE_DIR}/vcpkg/scripts/buildsystems/vcpkg.cmake" CACHE STRING "")
+endif()
+
+# Export compile commands for IDE support (except on Windows)
+if(NOT WIN32)
+    set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+    # Copy compile_commands.json to project root after generation
+    add_custom_command(
+        OUTPUT "${CMAKE_SOURCE_DIR}/compile_commands.json"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                "${CMAKE_BINARY_DIR}/compile_commands.json"
+                "${CMAKE_SOURCE_DIR}/compile_commands.json"
+        DEPENDS "${CMAKE_BINARY_DIR}/compile_commands.json"
+        COMMENT "Copying compile_commands.json to project root"
+    )
+    add_custom_target(copy_compile_commands ALL DEPENDS "${CMAKE_SOURCE_DIR}/compile_commands.json")
+endif()
+
 ############ Paths
 
 set (WEBSOCKETPP_ROOT ${CMAKE_CURRENT_SOURCE_DIR})
@@ -173,63 +193,21 @@ if (BUILD_TESTS OR BUILD_EXAMPLES)
 
     ############ Dependencies
 
-    # Set BOOST_ROOT env variable or pass with cmake -DBOOST_ROOT=path.
-    # BOOST_ROOT can also be defined by a previous run from cmake cache.
-    if (NOT "$ENV{BOOST_ROOT_CPP11}" STREQUAL "")
-        # Scons documentation for BOOST_ROOT_CPP11:
-        # "look for optional second boostroot compiled with clang's libc++ STL library
-        # this prevents warnings/errors when linking code built with two different
-        # incompatible STL libraries."
-        file (TO_CMAKE_PATH "$ENV{BOOST_ROOT_CPP11}" BOOST_ROOT)
-        set (BOOST_ROOT ${BOOST_ROOT} CACHE PATH "BOOST_ROOT dependency path" FORCE)
-    endif ()
-    if ("${BOOST_ROOT}" STREQUAL "")
-        file (TO_CMAKE_PATH "$ENV{BOOST_ROOT}" BOOST_ROOT)
-        # Cache BOOST_ROOT for runs that do not define $ENV{BOOST_ROOT}.
-        set (BOOST_ROOT ${BOOST_ROOT} CACHE PATH "BOOST_ROOT dependency path" FORCE)
-    endif ()
-
-    message ("* Configuring Boost")
-    message (STATUS "-- Using BOOST_ROOT")
-    message (STATUS "       " ${BOOST_ROOT})
-
-    if (MSVC)
-        set (Boost_USE_MULTITHREADED TRUE)
-        set (Boost_USE_STATIC_LIBS TRUE)
-    else ()
-        set (Boost_USE_MULTITHREADED FALSE)
-        set (Boost_USE_STATIC_LIBS FALSE)
-    endif ()
-
-	if (BOOST_STATIC)
-		set (Boost_USE_STATIC_LIBS TRUE)
-	endif ()
-
-    if (NOT Boost_USE_STATIC_LIBS)
-        add_definitions (-DBOOST_TEST_DYN_LINK)
-    endif ()
-
-    set (Boost_FIND_REQUIRED TRUE)
-    set (Boost_FIND_QUIETLY TRUE)
-    set (Boost_DEBUG FALSE)
-    set (Boost_USE_MULTITHREADED TRUE)
-    set (Boost_ADDITIONAL_VERSIONS "1.39.0" "1.40.0" "1.41.0" "1.42.0" "1.43.0" "1.44.0" "1.46.1") # todo: someone who knows better spesify these!
-
-    find_package (Boost 1.39.0 COMPONENTS "${WEBSOCKETPP_BOOST_LIBS}")
-
+    # Find Boost components using vcpkg
+    message ("* Configuring Boost using vcpkg")
+    
+    # Find individual Boost components
+    find_package(Boost REQUIRED COMPONENTS ${WEBSOCKETPP_BOOST_LIBS})
+    
     if (Boost_FOUND)
         # Boost is a project wide global dependency.
         include_directories (${Boost_INCLUDE_DIRS})
-        link_directories (${Boost_LIBRARY_DIRS})
-
+        
         # Pretty print status
+        message (STATUS "-- Boost found via vcpkg")
         message (STATUS "-- Include Directories")
         foreach (include_dir ${Boost_INCLUDE_DIRS})
             message (STATUS "       " ${include_dir})
-        endforeach ()
-        message (STATUS "-- Library Directories")
-        foreach (library_dir ${Boost_LIBRARY_DIRS})
-            message (STATUS "       " ${library_dir})
         endforeach ()
         message (STATUS "-- Libraries")
         foreach (boost_lib ${Boost_LIBRARIES})
@@ -240,8 +218,9 @@ if (BUILD_TESTS OR BUILD_EXAMPLES)
         message (FATAL_ERROR "Failed to find required dependency: boost")
     endif ()
 
-    find_package(OpenSSL)
-    find_package(ZLIB)
+    # Find OpenSSL and ZLIB using vcpkg
+    find_package(OpenSSL REQUIRED)
+    find_package(ZLIB REQUIRED)
 endif()
 
 ############ Add projects
